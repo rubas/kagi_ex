@@ -23,7 +23,7 @@ The README describes the client, its options, and how it authenticates. It ships
 - `Kagi.HTTP.get/3` defaults to `redirect: false, retry: false` and merges the URL and method last, after
   `:req_options`. Keep that order, so no configuration can send the session cookie to another host.
 - Every function has a `@spec`, private ones included.
-- Keep the session token out of every output. `Kagi.Client` derives `Inspect` without it. Never log it and never put it
+- Keep the session token out of every output. `Kagi.Client` derives `Inspect` without it or `:req_options`. Never log it and never put it
   in a `Kagi.Error` message.
 - A public function without a bang returns `{:ok, struct}` or `{:error, %Kagi.Error{}}`. The bang variants (`new!`,
   `search!`, `summarize!`, `maps!`) return the struct or raise. Add a new reason to `Kagi.Error` before you return it.

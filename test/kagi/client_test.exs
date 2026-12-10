@@ -68,11 +68,14 @@ defmodule Kagi.ClientTest do
     end
   end
 
-  test "redacts the session token from inspect output" do
+  test "redacts the session token and req_options from inspect output" do
     Application.put_env(:kagi_ex, :session_token, "secret-token-value")
+    Application.put_env(:kagi_ex, :req_options, auth: {:bearer, "secret-req-auth"})
 
     assert {:ok, client} = Kagi.new()
-    refute inspect(client) =~ "secret-token-value"
-    assert inspect(client) =~ "req_options"
+    inspected = inspect(client)
+    refute inspected =~ "secret-token-value"
+    refute inspected =~ "secret-req-auth"
+    refute inspected =~ "req_options"
   end
 end
