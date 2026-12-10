@@ -5,9 +5,10 @@ defmodule Kagi.Client do
   A client stores the configured session token and request options. Building a
   client performs no network I/O.
 
-  The session token is redacted from `inspect/1` output so crash reports and
-  logs do not leak it. `Map.from_struct/1` and `inspect(client, structs: false)`
-  still expose the raw value.
+  The session token and `:req_options` are redacted from `inspect/1` output so
+  crash reports and logs do not leak credentials, cookies, or proxy auth
+  headers. `Map.from_struct/1` and `inspect(client, structs: false)` still
+  expose the raw values.
 
   ## Fields
 
@@ -27,7 +28,7 @@ defmodule Kagi.Client do
           req_options: keyword()
         }
 
-  @derive {Inspect, except: [:session_token]}
+  @derive {Inspect, except: [:session_token, :req_options]}
   defstruct [:session_token, req_options: []]
 
   @doc """
