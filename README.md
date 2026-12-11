@@ -92,8 +92,8 @@ goes to another host. To turn them on, set `redirect: true` or `retry: :safe_tra
 
 ```elixir
 {:ok, output} =
-  Kagi.maps("coffee zurich",
-    ll: "47.3769,8.5417",
+  Kagi.maps("coffee",
+    ll: "37.7749,-122.4194",
     zoom: 13,
     sort: :rating
   )
