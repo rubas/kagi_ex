@@ -32,7 +32,7 @@ defmodule Kagi.MapsTest do
     {:ok, json} = "test/fixtures/maps/search.json" |> File.read!() |> JSON.decode()
 
     assert {:ok, output} = Maps.parse(json, 5)
-    assert [_first, second] = output.results
+    assert [_first, second | _rest] = output.results
     assert second.name == "Second Coffee"
     assert second.address == "Example Street 2"
     assert second.rating == nil
@@ -100,7 +100,7 @@ defmodule Kagi.MapsTest do
     adapter =
       Kagi.FakeAdapter.put(Kagi.FakeAdapter, fn request ->
         send(test_pid, :network)
-        {request, Req.Response.new(status: 200, body: %{"pois" => []})}
+        {request, Req.Response.new(status: 200, body: ~s({"pois":[]}))}
       end)
 
     client = %Kagi.Client{session_token: "token", req_options: [adapter: adapter]}
@@ -131,6 +131,43 @@ defmodule Kagi.MapsTest do
              Maps.parse(%{"pois" => %{}}, 10)
 
     assert message =~ "'pois' must be an array"
+  end
+
+  test "a place with missing or non-numeric coordinates has coordinates nil" do
+    pois = [
+      %{"name" => "missing"},
+      %{"name" => "partial", "coordinates" => %{"latitude" => 47.3}},
+      %{"name" => "strings", "coordinates" => %{"latitude" => "47.3", "longitude" => "8.5"}},
+      %{"name" => "integers", "coordinates" => %{"latitude" => 47, "longitude" => 8}}
+    ]
+
+    assert {:ok, output} = Maps.parse(%{"pois" => pois}, 10)
+
+    assert Enum.map(output.results, & &1.coordinates) == [
+             nil,
+             nil,
+             nil,
+             %MapsResult.Coordinates{latitude: 47.0, longitude: 8.0}
+           ]
+  end
+
+  test "reports malformed JSON as :parse_error" do
+    adapter =
+      Kagi.FakeAdapter.put(Kagi.FakeAdapter, fn request ->
+        response =
+          Req.Response.new(
+            status: 200,
+            headers: %{"content-type" => ["application/json"]},
+            body: ~s({"pois":)
+          )
+
+        {request, response}
+      end)
+
+    client = %Kagi.Client{session_token: "token", req_options: [adapter: adapter]}
+
+    assert {:error, %Error{reason: :parse_error, message: message}} = Kagi.maps(client, "coffee")
+    assert message =~ "failed to decode maps JSON"
   end
 
   test "normalizes drift-prone scalars to nil instead of crashing sorts" do
@@ -198,15 +235,15 @@ defmodule Kagi.MapsTest do
     assert Enum.map(sorted, & &1.name) == ["near", "far", "missing"]
   end
 
-  test "sorts by price using string length" do
-    results = [
-      %MapsResult{name: "expensive", price: "$$$"},
-      %MapsResult{name: "cheap", price: "$"},
-      %MapsResult{name: "medium", price: "$$"}
-    ]
+  test "sorts symbol levels and amount ranges on one price scale, with missing prices last" do
+    {:ok, json} = "test/fixtures/maps/search.json" |> File.read!() |> JSON.decode()
+    {:ok, output} = Maps.parse(json, 10)
 
-    sorted = Maps.sort_results(results, :price, nil)
-    assert Enum.map(sorted, & &1.name) == ["cheap", "medium", "expensive"]
+    ascending = Maps.sort_results(output.results, :price, nil)
+    assert Enum.map(ascending, & &1.price) == ["$", "$$", "€20–60", "$$$", "€100+", nil]
+
+    descending = Maps.sort_results(output.results, :price, :desc)
+    assert Enum.map(descending, & &1.price) == ["€100+", "$$$", "€20–60", "$$", "$", nil]
   end
 
   test "explicit order overrides the default" do
@@ -219,12 +256,14 @@ defmodule Kagi.MapsTest do
     assert Enum.map(sorted, & &1.name) == ["far", "near"]
   end
 
-  test "relevance sort is a no-op" do
+  test "relevance keeps the order of Kagi, and :asc reverses it" do
     results = [
       %MapsResult{name: "first", rating: 1.0},
       %MapsResult{name: "second", rating: 5.0}
     ]
 
     assert Maps.sort_results(results, :relevance, nil) == results
+    assert Maps.sort_results(results, :relevance, :desc) == results
+    assert Maps.sort_results(results, :relevance, :asc) == Enum.reverse(results)
   end
 end

@@ -110,11 +110,53 @@ defmodule Kagi.HTTPTest do
     refute_received {:request, _url}
   end
 
-  test "a 302 to the relative path /welcome returns :unauthorized" do
-    response = Req.Response.new(status: 302, headers: %{"location" => ["/welcome"]})
+  test "a 302 to /welcome or /turnstile returns :unauthorized, also when Req follows it" do
+    for location <- ["/welcome", "/turnstile?r=/html/search%3Fq%3Delixir"],
+        redirect <- [false, true] do
+      adapter =
+        fake(fn
+          %{url: %URI{path: "/html/search"}} = request ->
+            {request, Req.Response.new(status: 302, headers: %{"location" => [location]})}
+
+          request ->
+            {request, Req.Response.new(status: 200, body: "<h1>Welcome to Kagi</h1>")}
+        end)
+
+      client = client(adapter: adapter, redirect: redirect, redirect_log_level: false)
+
+      assert {:error, %Error{reason: :unauthorized}} = HTTP.get(client, @url, [])
+    end
+  end
+
+  test "a 429 with a malformed JSON body returns :rate_limited" do
+    response =
+      Req.Response.new(
+        status: 429,
+        headers: %{"content-type" => ["application/json"]},
+        body: "{oops"
+      )
+
     client = client(adapter: counting_adapter(self(), response))
 
-    assert {:error, %Error{reason: :unauthorized}} = HTTP.get(client, @url, [])
+    assert {:error, %Error{reason: :rate_limited}} = HTTP.get(client, @url, [])
+  end
+
+  test "an unknown name or a :params map in :req_options returns :invalid_option without a request" do
+    adapter = counting_adapter(self(), Req.Response.new(status: 200, body: "ok"))
+
+    for {options, expected} <- [
+          {[bogus: 1], "unknown option :bogus"},
+          {[params: %{"lang" => "de"}], ":params in :req_options must be a keyword list"}
+        ] do
+      client = client([adapter: adapter] ++ options)
+
+      assert {:error, %Error{reason: :invalid_option, message: message}} =
+               HTTP.get(client, @url, params: [q: "elixir"])
+
+      assert message =~ expected
+    end
+
+    refute_received {:request, _url}
   end
 
   test "adapter failures keep the adapter's failure reason in the message" do

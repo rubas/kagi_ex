@@ -108,7 +108,8 @@ Enum.map(output.results, & &1.name)
 - `:bbox`: bounding box as `"WEST,SOUTH,EAST,NORTH"`.
 - `:zoom`: zoom level, a number.
 - `:sort`: `:relevance`, `:rating`, `:distance`, or `:price`.
-- `:order`: `:asc` or `:desc`. The default is `:desc` for `:rating` and `:asc` for `:distance` and `:price`.
+- `:order`: `:asc` or `:desc`. The default is `:desc` for `:relevance` and `:rating`, and `:asc` for `:distance` and
+  `:price`. It has no effect without `:sort`.
 
 The endpoint ignores sort, order, and limit, so the client applies them to the parsed response.
 
@@ -119,9 +120,10 @@ Search returns `{:ok, %Kagi.Search{results: [...], related: [...]}}`. Each resul
 
 Summarizer returns `{:ok, %Kagi.Summary{summary: markdown}}`.
 
-Maps returns `{:ok, %Kagi.Maps{results: [%Kagi.MapsResult{}]}}`. Each `Kagi.MapsResult` has `name`, `address`, and
-`coordinates` (`%Kagi.MapsResult.Coordinates{latitude:, longitude:}`). These fields are optional: `phone`, `url`,
-`source`, `id`, `rating`, `review_count`, `price`, `distance`, `hours_now`, `types`, `links`, and `images`.
+Maps returns `{:ok, %Kagi.Maps{results: [%Kagi.MapsResult{}]}}`. Each `Kagi.MapsResult` has `name`, `address`,
+`coordinates` (`%Kagi.MapsResult.Coordinates{latitude:, longitude:}`), `phone`, `url`, `source`, `id`, `rating`,
+`review_count`, `price`, `distance`, `hours_now`, `types`, `links`, and `images`. A field that Kagi does not return is
+`nil`.
 
 A failure returns `{:error, %Kagi.Error{reason: reason, message: message}}`.
 

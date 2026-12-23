@@ -66,6 +66,34 @@ defmodule Kagi.SearchTest do
     assert message =~ "no recognizable results structure"
   end
 
+  test "returns an empty result for a zero-result page, also when the query names a CAPTCHA" do
+    for name <- ["zero-results.html", "zero-results-captcha-query.html"] do
+      html = File.read!("test/fixtures/search/#{name}")
+
+      assert {:ok, %Search{results: [], related: []}} = Search.parse(html, 10)
+    end
+  end
+
+  test "parses a result page that mentions a CAPTCHA at every limit" do
+    html = File.read!("test/fixtures/search/captcha-query.html")
+
+    assert {:ok, %Search{results: [%{title: "How to solve a CAPTCHA"}]}} = Search.parse(html, 10)
+    assert {:ok, %Search{results: []}} = Search.parse(html, 0)
+  end
+
+  test "reports result cards it cannot read as :parse_error" do
+    html = File.read!("test/fixtures/search/unreadable.html")
+
+    assert {:error, %Error{reason: :parse_error, message: message}} = Search.parse(html, 10)
+    assert message =~ "no readable title link"
+  end
+
+  test "rejects the sign-in page" do
+    html = File.read!("test/fixtures/search/welcome.html")
+
+    assert {:error, %Error{reason: :parse_error}} = Search.parse(html, 10)
+  end
+
   test "rejects incompatible time and date range options before network requests" do
     client = %Kagi.Client{session_token: "token"}
 
@@ -81,7 +109,9 @@ defmodule Kagi.SearchTest do
     adapter =
       Kagi.FakeAdapter.put(Kagi.FakeAdapter, fn request ->
         send(test_pid, :network)
-        {request, Req.Response.new(status: 200, body: ~s(<div id="search-app"></div>))}
+
+        {request,
+         Req.Response.new(status: 200, body: ~s(<div class="_0_main-search-results"></div>))}
       end)
 
     client = %Kagi.Client{session_token: "token", req_options: [adapter: adapter]}
@@ -101,7 +131,9 @@ defmodule Kagi.SearchTest do
     adapter =
       Kagi.FakeAdapter.put(Kagi.FakeAdapter, fn request ->
         send(test_pid, {:network, request.url})
-        {request, Req.Response.new(status: 200, body: ~s(<div id="search-app"></div>))}
+
+        {request,
+         Req.Response.new(status: 200, body: ~s(<div class="_0_main-search-results"></div>))}
       end)
 
     %Kagi.Client{session_token: "token", req_options: [adapter: adapter]}

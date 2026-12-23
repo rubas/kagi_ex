@@ -42,8 +42,7 @@ defmodule Kagi.Summary do
                {"cookie", "kagi_session=#{client.session_token}"},
                {"referer", "https://kagi.com/summarizer"}
              ]
-           ),
-         {:ok, body} <- normalize_body(body) do
+           ) do
       parse_stream(body)
     end
   end
@@ -82,14 +81,6 @@ defmodule Kagi.Summary do
          {:ok, markdown} <- extract_markdown(json) do
       {:ok, %__MODULE__{summary: markdown}}
     end
-  end
-
-  @spec normalize_body(term()) :: {:ok, binary()} | {:error, Error.t()}
-  defp normalize_body(body) when is_binary(body), do: {:ok, body}
-
-  defp normalize_body(body) do
-    {:error,
-     Error.new(:parse_error, "expected summary response body to be binary, got: #{inspect(body)}")}
   end
 
   @spec query_params(String.t(), keyword()) :: {:ok, keyword()} | {:error, Error.t()}

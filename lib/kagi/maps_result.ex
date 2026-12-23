@@ -7,16 +7,17 @@ defmodule Kagi.MapsResult do
 
   ## Fields
 
-    * `:name` - place name.
+    * `:name` - place name; `nil` when Kagi returns none.
     * `:address` - street address.
-    * `:coordinates` - `Kagi.MapsResult.Coordinates` with latitude/longitude.
+    * `:coordinates` - `Kagi.MapsResult.Coordinates` with latitude/longitude;
+      `nil` when Kagi returns none or a value that is not a number.
     * `:phone` - phone number in international format.
     * `:url` - website URL.
     * `:source` - upstream provider name.
     * `:id` - Kagi or upstream provider identifier.
     * `:rating` - average rating.
     * `:review_count` - number of reviews backing `:rating`.
-    * `:price` - price tier string such as `"$"` or `"$$"`.
+    * `:price` - price level such as `"$$"`, or an amount such as `"€20–60"`.
     * `:distance` - distance from `:ll`, when supplied.
     * `:hours_now` - open/closed indicator string.
     * `:types` - category tags.
@@ -28,9 +29,9 @@ defmodule Kagi.MapsResult do
 
   @typedoc "A single Maps point of interest."
   @type t :: %__MODULE__{
-          name: String.t(),
+          name: String.t() | nil,
           address: String.t() | nil,
-          coordinates: Coordinates.t(),
+          coordinates: Coordinates.t() | nil,
           phone: String.t() | nil,
           url: String.t() | nil,
           source: String.t() | nil,
