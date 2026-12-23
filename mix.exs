@@ -33,7 +33,7 @@ defmodule KagiEx.MixProject do
   defp docs do
     [
       main: "readme",
-      extras: ["README.md", "CHANGELOG.md", "RELEASE.md"],
+      extras: ["README.md", "CHANGELOG.md"],
       source_url: "https://github.com/rubas/kagi_ex",
       source_ref: "v#{@version}",
       homepage_url: "https://github.com/rubas/kagi_ex",
@@ -59,7 +59,7 @@ defmodule KagiEx.MixProject do
         "HexDocs" => "https://hexdocs.pm/kagi_ex",
         "Kagi" => "https://kagi.com"
       },
-      files: ~w(lib mix.exs README.md CHANGELOG.md RELEASE.md LICENSE*)
+      files: ~w(lib mix.exs README.md CHANGELOG.md LICENSE*)
     ]
   end
 
