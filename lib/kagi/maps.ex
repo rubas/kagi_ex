@@ -45,23 +45,21 @@ defmodule Kagi.Maps do
                {"referer", "https://kagi.com/maps"}
              ]
            ),
-         {:ok, json} <- decode_body(body),
-         {:ok, pois} <- extract_pois(json) do
+         {:ok, json} <- decode_body(body) do
+      parse(json, limit, options)
+    end
+  end
+
+  @doc false
+  @spec parse(map(), non_neg_integer(), keyword()) :: {:ok, t()} | {:error, Error.t()}
+  def parse(json, limit, options) do
+    with {:ok, pois} <- extract_pois(json) do
       results =
         pois
         |> Enum.map(&parse_poi/1)
         |> sort_results(options[:sort], options[:order])
         |> Enum.take(limit)
 
-      {:ok, %__MODULE__{results: results}}
-    end
-  end
-
-  @doc false
-  @spec parse(map(), non_neg_integer()) :: {:ok, t()} | {:error, Error.t()}
-  def parse(json, limit) when is_map(json) and is_integer(limit) and limit >= 0 do
-    with {:ok, pois} <- extract_pois(json) do
-      results = pois |> Enum.map(&parse_poi/1) |> Enum.take(limit)
       {:ok, %__MODULE__{results: results}}
     end
   end

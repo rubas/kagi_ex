@@ -1,11 +1,3 @@
----
-name: release
-description: |
-  Covers: Version bump workflow, GitHub tagging, GitHub releases, and Hex publishing.
-  Consult when: Cutting a new kagi_ex release, bumping @version, or recovering a failed release.
-  Not covered: Day-to-day development (see README.md), CI implementation details (see .github/workflows/*.yml).
----
-
 # Release
 
 `kagi_ex` releases have two parts:
