@@ -128,6 +128,35 @@ defmodule Kagi.HTTPTest do
     end
   end
 
+  test "a followed redirect sends the session cookie to https://kagi.com only" do
+    for {location, expected} <- [
+          {"/html/search/next", ["kagi_session=token"]},
+          {"https://kagi.com/html/search/next", ["kagi_session=token"]},
+          {"https://elsewhere.example/", []},
+          {"https://sub.kagi.com/", []},
+          {"https://kagi.com.elsewhere.example/", []},
+          {"http://kagi.com/html/search/next", []},
+          {"https://kagi.com:8443/", []}
+        ] do
+      adapter =
+        fake(fn
+          %{url: %URI{path: "/html/search"}} = request ->
+            {request, Req.Response.new(status: 302, headers: %{"location" => [location]})}
+
+          request ->
+            assert Req.Request.get_header(request, "cookie") == expected,
+                   "redirect to #{location}"
+
+            {request, Req.Response.new(status: 200, body: "ok")}
+        end)
+
+      client = client(adapter: adapter, redirect: true, redirect_log_level: false)
+
+      assert {:ok, %{status: 200}} =
+               HTTP.get(client, @url, headers: [{"cookie", "kagi_session=token"}])
+    end
+  end
+
   test "a 429 with a malformed JSON body returns :rate_limited" do
     response =
       Req.Response.new(

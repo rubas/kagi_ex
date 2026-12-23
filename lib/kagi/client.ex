@@ -17,7 +17,8 @@ defmodule Kagi.Client do
       `Req` options and `CloakedReq` adapter options such as `:impersonate`.
 
   Requests follow no redirects and retry nothing by default; re-enable either
-  with `redirect: true` or `retry: :safe_transient` in `:req_options`.
+  with `redirect: true` or `retry: :safe_transient` in `:req_options`. The
+  session cookie goes only to `https://kagi.com`, also on a followed redirect.
 
   Set timeouts with `:receive_timeout` and `connect_options: [timeout: ms]`.
   `:request_timeout` has no effect, because only the Finch adapter of `Req`

@@ -62,8 +62,9 @@ of returning an error tuple.
 Set `:req_options` in the application config to change the default `Req` options, including `CloakedReq` adapter
 options such as `:impersonate`.
 
-By default a request follows no redirect and does no retry. One call is one HTTP request, and the session cookie never
-goes to another host. To turn them on, set `redirect: true` or `retry: :safe_transient` in `:req_options`.
+By default a request follows no redirect and does no retry, so one call is one HTTP request. To turn them on, set
+`redirect: true` or `retry: :safe_transient` in `:req_options`. The session cookie goes only to `https://kagi.com`,
+also when a request follows a redirect to another host.
 
 Two `Req` options set the timeouts:
 
