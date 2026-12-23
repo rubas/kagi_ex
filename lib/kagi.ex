@@ -45,7 +45,9 @@ defmodule Kagi do
     * `:req_options` - keyword list merged into every `Req` request.
 
   Returns `{:error, %Kagi.Error{reason: :invalid_option}}` when
-  `:req_options` is not a keyword list.
+  `:req_options` is not a keyword list. A request returns the same reason for
+  an option name that `Req` does not know and for `:params` that are not a
+  keyword list.
 
   ## Examples
 
@@ -242,9 +244,11 @@ defmodule Kagi do
     * `:bbox` - bounding box as `"WEST,SOUTH,EAST,NORTH"`.
     * `:zoom` - zoom level as a number.
     * `:sort` - `:relevance` (server order), `:rating`, `:distance`, or
-      `:price`. Price sorts by `$`-string length.
-    * `:order` - `:asc` or `:desc`. Defaults are `:desc` for `:rating`,
-      `:asc` for `:distance` and `:price`. `nil` values always sort last.
+      `:price`. Price sorts symbol levels such as `"$$"` and amounts such as
+      `"€20–60"` on one scale.
+    * `:order` - `:asc` or `:desc`. Defaults are `:desc` for `:relevance` and
+      `:rating`, `:asc` for `:distance` and `:price`. `nil` values always sort
+      last. It has no effect without `:sort`.
 
   Sorting and the limit apply client-side, after the API response is parsed.
 

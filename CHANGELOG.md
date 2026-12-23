@@ -6,8 +6,34 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+### Fixed
+
+- `Kagi.search/1..3` returns `{:ok, %Kagi.Search{results: []}}` for a page on
+  which Kagi found nothing. Before, it returned `:parse_error`, or `:blocked`
+  when the query contained a word such as `captcha`.
+- `Kagi.search/1..3` returns `:parse_error` when Kagi returns result cards
+  that the parser cannot read. Before, it returned an empty success.
+- A search without a valid session returns `:unauthorized` again. Kagi now
+  redirects it to its Turnstile check, which gave `:http_error`. This also
+  works with `redirect: true` in `:req_options`, which gave `:parse_error`.
+- `Kagi.maps/1..3` with `sort: :price` puts symbol levels and amounts on one
+  scale, for example `"$$"`, `"€20–60"`, `"$$$"`, `"€100+"`. Before, it
+  compared the length of the text, so `"€100+"` came before `"€20–60"`.
+- `Kagi.maps/1..3` with `sort: :relevance, order: :asc` reverses the order of
+  Kagi. Before, `:order` had no effect there.
+- `coordinates` of a `%Kagi.MapsResult{}` is `nil` when Kagi returns a latitude
+  or longitude that is not a number, and a `name` that is not a string is
+  `nil`. The types now allow `nil` for both.
+- A response with malformed JSON keeps its reason: `:rate_limited` for a 429,
+  and `:parse_error` for a successful maps response. Before, both returned
+  `:request_failed`.
+- An option name in `:req_options` that `Req` does not know, and `:params` that
+  are not a keyword list, return `:invalid_option`. Before, the call raised.
+
 ### Changed
 
+- A custom `:adapter` in `:req_options`, such as a test double, must return the
+  body of a maps response as JSON text. A decoded map no longer works.
 - CI uses OTP 29.2 (was 29.1.3), which fixes GHSA-c27v-55x7-wfvf in `public_key` and six other OTP advisories.
 
 ## [0.4.1] - 12.11.2026

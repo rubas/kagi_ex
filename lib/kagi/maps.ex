@@ -45,7 +45,7 @@ defmodule Kagi.Maps do
                {"referer", "https://kagi.com/maps"}
              ]
            ),
-         {:ok, json} <- normalize_body(body),
+         {:ok, json} <- decode_body(body),
          {:ok, pois} <- extract_pois(json) do
       results =
         pois
@@ -222,10 +222,8 @@ defmodule Kagi.Maps do
     end
   end
 
-  @spec normalize_body(term()) :: {:ok, map()} | {:error, Error.t()}
-  defp normalize_body(body) when is_map(body), do: {:ok, body}
-
-  defp normalize_body(body) when is_binary(body) do
+  @spec decode_body(binary()) :: {:ok, map()} | {:error, Error.t()}
+  defp decode_body(body) do
     case JSON.decode(body) do
       {:ok, value} when is_map(value) ->
         {:ok, value}
@@ -240,14 +238,6 @@ defmodule Kagi.Maps do
       {:error, reason} ->
         {:error, Error.new(:parse_error, "failed to decode maps JSON: #{inspect(reason)}")}
     end
-  end
-
-  defp normalize_body(body) do
-    {:error,
-     Error.new(
-       :parse_error,
-       "expected maps response body to be JSON, got: #{inspect_bounded(body)}"
-     )}
   end
 
   @spec inspect_bounded(term()) :: String.t()
@@ -278,7 +268,7 @@ defmodule Kagi.Maps do
   @spec parse_poi(map()) :: MapsResult.t()
   defp parse_poi(poi) when is_map(poi) do
     %MapsResult{
-      name: Map.get(poi, "name"),
+      name: string_or_nil(Map.get(poi, "name")),
       address: Map.get(poi, "address"),
       coordinates: parse_coordinates(Map.get(poi, "coordinates")),
       phone: Map.get(poi, "phone"),
@@ -312,8 +302,9 @@ defmodule Kagi.Maps do
   defp count_or_nil(_value), do: nil
 
   @spec parse_coordinates(term()) :: Coordinates.t() | nil
-  defp parse_coordinates(%{"latitude" => lat, "longitude" => lon}) do
-    %Coordinates{latitude: lat, longitude: lon}
+  defp parse_coordinates(%{"latitude" => lat, "longitude" => lon})
+       when is_number(lat) and is_number(lon) do
+    %Coordinates{latitude: float_or_nil(lat), longitude: float_or_nil(lon)}
   end
 
   defp parse_coordinates(_other), do: nil
@@ -321,39 +312,49 @@ defmodule Kagi.Maps do
   @doc false
   @spec sort_results([MapsResult.t()], sort() | nil, order() | nil) :: [MapsResult.t()]
   def sort_results(results, nil, _order), do: results
+  def sort_results(results, :relevance, :asc), do: Enum.reverse(results)
   def sort_results(results, :relevance, _order), do: results
 
   def sort_results(results, sort, order) do
-    direction = direction(order || default_order(sort))
-    key_fun = key_fun(sort)
-    Enum.sort_by(results, key_fun, sort_compare(direction))
+    Enum.sort_by(results, key_fun(sort), sort_compare(order || default_order(sort)))
   end
 
   @spec key_fun(sort()) :: (MapsResult.t() -> term())
   defp key_fun(:rating), do: & &1.rating
   defp key_fun(:distance), do: & &1.distance
-  defp key_fun(:price), do: fn result -> result.price && String.length(result.price) end
+  defp key_fun(:price), do: fn result -> result.price && price_level(result.price) end
+
+  # Kagi returns a price as a run of currency symbols ("$$$") or as an amount
+  # ("€20–60", "€100+"). Both map to the levels 1 to 4. The amount adds a
+  # fraction, which orders the amounts of one level.
+  @spec price_level(String.t()) :: number() | nil
+  defp price_level(price) do
+    case Regex.run(~r/[0-9]+/, price) do
+      [digits] ->
+        amount = String.to_integer(digits)
+        amount_level(amount) + min(amount / 10_000, 0.99)
+
+      nil ->
+        symbols = price |> String.replace(~r/\s/u, "") |> String.length()
+        if symbols > 0, do: symbols
+    end
+  end
+
+  @spec amount_level(non_neg_integer()) :: 1..4
+  defp amount_level(amount) when amount < 15, do: 1
+  defp amount_level(amount) when amount < 30, do: 2
+  defp amount_level(amount) when amount < 60, do: 3
+  defp amount_level(_amount), do: 4
 
   @spec default_order(sort()) :: order()
   defp default_order(:rating), do: :desc
   defp default_order(:distance), do: :asc
   defp default_order(:price), do: :asc
 
-  @spec direction(order()) :: :asc | :desc
-  defp direction(:asc), do: :asc
-  defp direction(:desc), do: :desc
-
-  @spec sort_compare(:asc | :desc) :: (term(), term() -> boolean())
-  defp sort_compare(:asc) do
-    fn left, right ->
-      case {left, right} do
-        {nil, nil} -> true
-        {nil, _right} -> false
-        {_left, nil} -> true
-        {left, right} -> left <= right
-      end
-    end
-  end
+  # nil sorts last in both directions. Ascending needs no function for it,
+  # because the term order puts every number before nil.
+  @spec sort_compare(order()) :: :asc | (term(), term() -> boolean())
+  defp sort_compare(:asc), do: :asc
 
   defp sort_compare(:desc) do
     fn left, right ->

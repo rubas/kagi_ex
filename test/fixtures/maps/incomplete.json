@@ -1,0 +1,27 @@
+{
+  "pois": [
+    {
+      "name": "No coordinates"
+    },
+    {
+      "name": "No longitude",
+      "coordinates": {
+        "latitude": 47.3
+      }
+    },
+    {
+      "name": "Text coordinates",
+      "coordinates": {
+        "latitude": "47.3",
+        "longitude": "8.5"
+      }
+    },
+    {
+      "name": 7,
+      "coordinates": {
+        "latitude": 47,
+        "longitude": 8
+      }
+    }
+  ]
+}

@@ -32,6 +32,7 @@ defmodule Kagi.Search do
 
   @url "https://kagi.com/html/search"
   @result_selector ".search-result, .sr-group .__srgi"
+  @shell_selector "._0_main-search-results, .footer-search-results"
 
   @doc false
   @spec request(Client.t(), String.t() | [String.t()], keyword()) ::
@@ -43,8 +44,7 @@ defmodule Kagi.Search do
            HTTP.get(client, @url,
              params: params,
              headers: [{"cookie", "kagi_session=#{client.session_token}"}]
-           ),
-         {:ok, html} <- normalize_html(html) do
+           ) do
       parse(html, limit)
     end
   end
@@ -53,27 +53,22 @@ defmodule Kagi.Search do
   @spec parse(String.t(), non_neg_integer()) :: {:ok, t()} | {:error, Error.t()}
   def parse(html, limit) when is_binary(html) and is_integer(limit) and limit >= 0 do
     document = LazyHTML.from_document(html)
+    cards = LazyHTML.query(document, @result_selector)
+    results = cards |> Stream.flat_map(&parse_result/1) |> Enum.take(limit)
 
-    with :ok <- detect_challenge(document, html) do
-      results =
-        document
-        |> LazyHTML.query(@result_selector)
-        |> Stream.flat_map(&parse_result/1)
-        |> Enum.take(limit)
+    # An empty result counts only on a page with the search shell. A CAPTCHA or
+    # sign-in page has no shell, and new markup drops the shell or leaves cards
+    # that parse_result/1 cannot read.
+    cond do
+      results == [] and not shell?(document) ->
+        {:error, unknown_page_error(html)}
 
-      {:ok, %__MODULE__{results: results, related: parse_related(document)}}
+      results == [] and limit > 0 and not Enum.empty?(cards) ->
+        {:error, Error.new(:parse_error, "search result cards had no readable title link")}
+
+      true ->
+        {:ok, %__MODULE__{results: results, related: parse_related(document)}}
     end
-  end
-
-  @spec normalize_html(term()) :: {:ok, String.t()} | {:error, Error.t()}
-  defp normalize_html(html) when is_binary(html), do: {:ok, html}
-
-  defp normalize_html(body) do
-    {:error,
-     Error.new(
-       :parse_error,
-       "expected search response body to be a string, got: #{inspect(body, limit: 10, printable_limit: 200)}"
-     )}
   end
 
   @spec query_params(String.t() | [String.t()], keyword()) ::
@@ -225,19 +220,17 @@ defmodule Kagi.Search do
     {:error, Error.new(:invalid_option, "invalid time: #{inspect(value)}")}
   end
 
-  @spec detect_challenge(LazyHTML.t(), String.t()) :: :ok | {:error, Error.t()}
-  defp detect_challenge(document, html) do
-    results = LazyHTML.query(document, "#search-app, #{@result_selector}")
+  @spec shell?(LazyHTML.t()) :: boolean()
+  defp shell?(document), do: document |> LazyHTML.query(@shell_selector) |> Enum.any?()
 
-    cond do
-      not Enum.empty?(results) ->
-        :ok
-
-      challenge?(html) ->
-        {:error, Error.new(:blocked, "Blocked by CAPTCHA/challenge")}
-
-      true ->
-        {:error, Error.new(:parse_error, "search response had no recognizable results structure")}
+  # Kagi echoes the query into a result page, so these words only name the error
+  # of a page without the search shell.
+  @spec unknown_page_error(String.t()) :: Error.t()
+  defp unknown_page_error(html) do
+    if challenge?(html) do
+      Error.new(:blocked, "Blocked by CAPTCHA/challenge")
+    else
+      Error.new(:parse_error, "search response had no recognizable results structure")
     end
   end
 

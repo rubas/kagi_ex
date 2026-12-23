@@ -31,7 +31,11 @@ The README describes the client, its options, and how it authenticates. It ships
 ## Pitfalls
 
 - Kagi answers a blocked request with HTTP 200 and a challenge page, so a 2xx status proves nothing. `Kagi.Search`
-  looks for result markup first and returns `:blocked` for a CAPTCHA page.
+  accepts an empty result only on a page with the search shell (`._0_main-search-results`, `.footer-search-results`)
+  and without result cards. A CAPTCHA page has no shell and returns `:blocked`.
+- A search without a valid session gets a redirect to `/welcome` or `/turnstile`, and a maps request gets a 401. The
+  summarizer answers without a session.
+- The summarizer stream holds one message, with the state `done` or `error`.
 - Search parses kagi.com class names (`.__sri_title_link`, `.__srgi-title a`, `.__sri-desc`). A new `:parse_error`
   means Kagi changed its markup, not that the caller sent a bad query. Fix the selector and record a new fixture.
 - A merge to `main` that bumps `@version` in `mix.exs` creates the `vX.Y.Z` tag and the GitHub release, and
