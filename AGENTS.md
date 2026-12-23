@@ -20,8 +20,9 @@ The README describes the client, its options, and how it authenticates. It ships
 - `:req_options` is the only general `Req` setting a caller gets. Do not add a public option for something `Req`
   already has. The one per-call exception is the `:timeout` of `Kagi.summarize`, which maps to `receive_timeout` and
   defaults to 60 seconds because the summarizer is slow.
-- `Kagi.HTTP.get/3` defaults to `redirect: false, retry: false` and merges the URL and method last, after
-  `:req_options`. Keep that order, so no configuration can send the session cookie to another host.
+- The session cookie goes only to `https://kagi.com`. Two things in `Kagi.HTTP` hold that: the URL and method merge
+  last, after `:req_options`, and the request step `keep_cookie_on_kagi` drops the cookie when a caller sets
+  `redirect: true` and Kagi redirects to another host. `Req` itself drops only the `authorization` header there.
 - Every function has a `@spec`, private ones included.
 - Keep the session token out of every output. `Kagi.Client` derives `Inspect` without it or `:req_options`. Never log it and never put it
   in a `Kagi.Error` message.

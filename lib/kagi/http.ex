@@ -16,12 +16,12 @@ defmodule Kagi.HTTP do
     end
   end
 
-  # Redirects and retries are off by default: the session cookie must never
-  # follow a cross-host redirect, and a 429 must not trigger hidden follow-up
-  # requests. Both can be re-enabled per client via :req_options. The endpoint
-  # URL and method merge last so configuration can never redirect a request
-  # (and its session cookie) to another host. The body stays undecoded, because
-  # Req decodes before the status is checked, and malformed JSON would hide it.
+  # Redirects and retries are off by default, so one call is one request and a
+  # 429 triggers no hidden follow-up requests. Both can be re-enabled per client
+  # via :req_options. The endpoint URL and method merge last so configuration can
+  # never send a request (and its session cookie) to another host. The body stays
+  # undecoded, because Req decodes before the status is checked, and malformed
+  # JSON would hide it.
   @spec build_request(Client.t(), String.t(), keyword()) ::
           {:ok, Req.Request.t()} | {:error, Error.t()}
   defp build_request(%Client{req_options: req_options}, url, options) do
@@ -33,6 +33,7 @@ defmodule Kagi.HTTP do
         |> Req.merge(req_options)
         |> Req.merge(options)
         |> Req.merge(url: url, method: :get, decode_body: false)
+        |> Req.Request.append_request_steps(keep_cookie_on_kagi: &keep_cookie_on_kagi/1)
 
       {:ok, request}
     else
@@ -43,6 +44,14 @@ defmodule Kagi.HTTP do
     error in ArgumentError ->
       {:error, Error.new(:invalid_option, "invalid :req_options: #{Exception.message(error)}")}
   end
+
+  # Req runs the request steps again for each redirect it follows, and drops the
+  # authorization header on another host but not the cookie header.
+  @spec keep_cookie_on_kagi(Req.Request.t()) :: Req.Request.t()
+  defp keep_cookie_on_kagi(%Req.Request{url: %URI{scheme: "https", host: "kagi.com"}} = request),
+    do: request
+
+  defp keep_cookie_on_kagi(request), do: Req.Request.delete_header(request, "cookie")
 
   @spec request_error(Exception.t()) :: Error.t()
   defp request_error(
