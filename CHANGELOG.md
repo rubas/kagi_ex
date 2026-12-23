@@ -35,6 +35,18 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 - A custom `:adapter` in `:req_options`, such as a test double, must return the
   body of a maps response as JSON text. A decoded map no longer works.
 - CI uses OTP 29.2 (was 29.1.3), which fixes GHSA-c27v-55x7-wfvf in `public_key` and six other OTP advisories.
+- The README names the timeouts that work: `:receive_timeout` and
+  `connect_options: [timeout: ms]` in `:req_options`. `:request_timeout` has
+  no effect.
+
+### Security
+
+- `inspect(%Kagi.Client{})` no longer prints `:req_options`, which can hold
+  cookies, `:auth` values and proxy credentials. Before, they could reach
+  crash reports and logs.
+- Mint before 1.12.0 has CVE-2026-144982 and five other advisories, and hpax
+  before 1.1.1 has three. Kagi requests do not use them, but both come in
+  through `req`. Update them in your own lock file, as this release does.
 
 ## [0.4.1] - 12.11.2026
 

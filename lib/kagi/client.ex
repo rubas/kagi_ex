@@ -18,6 +18,10 @@ defmodule Kagi.Client do
 
   Requests follow no redirects and retry nothing by default; re-enable either
   with `redirect: true` or `retry: :safe_transient` in `:req_options`.
+
+  Set timeouts with `:receive_timeout` and `connect_options: [timeout: ms]`.
+  `:request_timeout` has no effect, because only the Finch adapter of `Req`
+  reads it.
   """
 
   alias Kagi.Error
@@ -47,7 +51,7 @@ defmodule Kagi.Client do
   @spec new() :: {:ok, t()} | {:error, Error.t()}
   def new do
     with {:ok, session_token} <- Kagi.SessionToken.resolve(),
-         {:ok, req_options} <- validate_keyword_option(:req_options) do
+         {:ok, req_options} <- resolve_req_options() do
       {:ok, %__MODULE__{session_token: session_token, req_options: req_options}}
     end
   end
@@ -63,19 +67,14 @@ defmodule Kagi.Client do
     end
   end
 
-  @spec configured(atom(), term()) :: term()
-  defp configured(key, default) do
-    Application.get_env(:kagi_ex, key, default)
-  end
+  @spec resolve_req_options() :: {:ok, keyword()} | {:error, Error.t()}
+  defp resolve_req_options do
+    req_options = Application.get_env(:kagi_ex, :req_options, [])
 
-  @spec validate_keyword_option(atom()) :: {:ok, keyword()} | {:error, Error.t()}
-  defp validate_keyword_option(key) do
-    value = configured(key, [])
-
-    if Keyword.keyword?(value) do
-      {:ok, value}
+    if Keyword.keyword?(req_options) do
+      {:ok, req_options}
     else
-      {:error, Error.new(:invalid_option, "#{key} must be a keyword list")}
+      {:error, Error.new(:invalid_option, "req_options must be a keyword list")}
     end
   end
 end

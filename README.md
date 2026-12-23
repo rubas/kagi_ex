@@ -65,6 +65,15 @@ options such as `:impersonate`.
 By default a request follows no redirect and does no retry. One call is one HTTP request, and the session cookie never
 goes to another host. To turn them on, set `redirect: true` or `retry: :safe_transient` in `:req_options`.
 
+Two `Req` options set the timeouts:
+
+- `:receive_timeout`: the wait for the response headers and then for each body chunk, in milliseconds. The default is
+  15 seconds, and 60 seconds for the summarizer.
+- `connect_options: [timeout: ms]`: the time to open the connection. The default is 30 seconds. `:receive_timeout` also
+  runs during the connect, so the lower of the two applies.
+
+`:request_timeout` has no effect, because only the Finch adapter of `Req` reads it. There is no total deadline.
+
 ## Search options
 
 `Kagi.search/2` and `Kagi.search/3` accept:
