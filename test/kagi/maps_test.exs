@@ -14,7 +14,7 @@ defmodule Kagi.MapsTest do
   test "parses maps results fixture" do
     {:ok, json} = "test/fixtures/maps/search.json" |> File.read!() |> JSON.decode()
 
-    assert {:ok, output} = Maps.parse(json, 1)
+    assert {:ok, output} = Maps.parse(json, 1, [])
     assert [first] = output.results
     assert first.name == "Example Coffee"
     assert first.address == "Example Street 1"
@@ -31,7 +31,7 @@ defmodule Kagi.MapsTest do
   test "second result with sparse fields parses" do
     {:ok, json} = "test/fixtures/maps/search.json" |> File.read!() |> JSON.decode()
 
-    assert {:ok, output} = Maps.parse(json, 5)
+    assert {:ok, output} = Maps.parse(json, 5, [])
     assert [_first, second | _rest] = output.results
     assert second.name == "Second Coffee"
     assert second.address == "Example Street 2"
@@ -114,21 +114,21 @@ defmodule Kagi.MapsTest do
 
   test "rejects pois arrays with entries that are not objects" do
     assert {:error, %Error{reason: :parse_error, message: message}} =
-             Maps.parse(%{"pois" => [%{"name" => "ok"}, nil]}, 10)
+             Maps.parse(%{"pois" => [%{"name" => "ok"}, nil]}, 10, [])
 
     assert message =~ "not objects"
   end
 
   test "reports missing pois with top-level keys only" do
     assert {:error, %Error{reason: :parse_error, message: message}} =
-             Maps.parse(%{"places" => [], "status" => "ok"}, 10)
+             Maps.parse(%{"places" => [], "status" => "ok"}, 10, [])
 
     assert message =~ ~s(top-level keys: ["places", "status"])
   end
 
   test "reports a pois value that is not an array as a type error" do
     assert {:error, %Error{reason: :parse_error, message: message}} =
-             Maps.parse(%{"pois" => %{}}, 10)
+             Maps.parse(%{"pois" => %{}}, 10, [])
 
     assert message =~ "'pois' must be an array"
   end
@@ -136,7 +136,7 @@ defmodule Kagi.MapsTest do
   test "a missing or non-numeric coordinate and a name that is not a string become nil" do
     {:ok, json} = "test/fixtures/maps/incomplete.json" |> File.read!() |> JSON.decode()
 
-    assert {:ok, output} = Maps.parse(json, 10)
+    assert {:ok, output} = Maps.parse(json, 10, [])
 
     assert Enum.map(output.results, &{&1.name, &1.coordinates}) == [
              {"No coordinates", nil},
@@ -188,7 +188,7 @@ defmodule Kagi.MapsTest do
       ]
     }
 
-    assert {:ok, output} = Maps.parse(json, 10)
+    assert {:ok, output} = Maps.parse(json, 10, [])
     assert [drifted, typed, integer_rating] = output.results
 
     assert %MapsResult{price: nil, rating: nil, review_count: nil, distance: nil, hours_now: nil} =
@@ -232,7 +232,7 @@ defmodule Kagi.MapsTest do
 
   test "sorts symbol levels and amount ranges on one price scale, with missing prices last" do
     {:ok, json} = "test/fixtures/maps/search.json" |> File.read!() |> JSON.decode()
-    {:ok, output} = Maps.parse(json, 10)
+    {:ok, output} = Maps.parse(json, 10, [])
 
     ascending = Maps.sort_results(output.results, :price, nil)
     assert Enum.map(ascending, & &1.price) == ["$", "$$", "€20–60", "$$$", "€100+", nil]
