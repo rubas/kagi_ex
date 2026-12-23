@@ -25,7 +25,7 @@ defmodule Kagi.HTTP do
   @spec build_request(Client.t(), String.t(), keyword()) ::
           {:ok, Req.Request.t()} | {:error, Error.t()}
   defp build_request(%Client{req_options: req_options}, url, options) do
-    if req_options |> Keyword.get(:params, []) |> Keyword.keyword?() do
+    if req_options |> Keyword.get_values(:params) |> Enum.all?(&Keyword.keyword?/1) do
       request =
         [redirect: false, retry: false]
         |> Req.new()

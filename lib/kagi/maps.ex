@@ -351,17 +351,10 @@ defmodule Kagi.Maps do
   defp default_order(:distance), do: :asc
   defp default_order(:price), do: :asc
 
-  @spec sort_compare(order()) :: (term(), term() -> boolean())
-  defp sort_compare(:asc) do
-    fn left, right ->
-      case {left, right} do
-        {nil, nil} -> true
-        {nil, _right} -> false
-        {_left, nil} -> true
-        {left, right} -> left <= right
-      end
-    end
-  end
+  # nil sorts last in both directions. Ascending needs no function for it,
+  # because the term order puts every number before nil.
+  @spec sort_compare(order()) :: :asc | (term(), term() -> boolean())
+  defp sort_compare(:asc), do: :asc
 
   defp sort_compare(:desc) do
     fn left, right ->

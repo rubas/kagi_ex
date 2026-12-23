@@ -104,17 +104,7 @@ defmodule Kagi.SearchTest do
   end
 
   test "rejects nil, negative, and non-integer :limit before any network call" do
-    test_pid = self()
-
-    adapter =
-      Kagi.FakeAdapter.put(Kagi.FakeAdapter, fn request ->
-        send(test_pid, :network)
-
-        {request,
-         Req.Response.new(status: 200, body: ~s(<div class="_0_main-search-results"></div>))}
-      end)
-
-    client = %Kagi.Client{session_token: "token", req_options: [adapter: adapter]}
+    client = client_capturing_url(self())
 
     for limit <- [nil, -1, "5"] do
       assert {:error, %Error{reason: :invalid_option, message: message}} =
@@ -123,7 +113,7 @@ defmodule Kagi.SearchTest do
       assert message =~ ":limit"
     end
 
-    refute_received :network
+    refute_received {:network, _url}
   end
 
   @spec client_capturing_url(pid()) :: Kagi.Client.t()

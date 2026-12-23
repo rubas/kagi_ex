@@ -32,6 +32,8 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ### Changed
 
+- A custom `:adapter` in `:req_options`, such as a test double, must return the
+  body of a maps response as JSON text. A decoded map no longer works.
 - CI uses OTP 29.2 (was 29.1.3), which fixes GHSA-c27v-55x7-wfvf in `public_key` and six other OTP advisories.
 
 ## [0.4.1] - 12.11.2026

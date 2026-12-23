@@ -133,21 +133,16 @@ defmodule Kagi.MapsTest do
     assert message =~ "'pois' must be an array"
   end
 
-  test "a place with missing or non-numeric coordinates has coordinates nil" do
-    pois = [
-      %{"name" => "missing"},
-      %{"name" => "partial", "coordinates" => %{"latitude" => 47.3}},
-      %{"name" => "strings", "coordinates" => %{"latitude" => "47.3", "longitude" => "8.5"}},
-      %{"name" => "integers", "coordinates" => %{"latitude" => 47, "longitude" => 8}}
-    ]
+  test "a missing or non-numeric coordinate and a name that is not a string become nil" do
+    {:ok, json} = "test/fixtures/maps/incomplete.json" |> File.read!() |> JSON.decode()
 
-    assert {:ok, output} = Maps.parse(%{"pois" => pois}, 10)
+    assert {:ok, output} = Maps.parse(json, 10)
 
-    assert Enum.map(output.results, & &1.coordinates) == [
-             nil,
-             nil,
-             nil,
-             %MapsResult.Coordinates{latitude: 47.0, longitude: 8.0}
+    assert Enum.map(output.results, &{&1.name, &1.coordinates}) == [
+             {"No coordinates", nil},
+             {"No longitude", nil},
+             {"Text coordinates", nil},
+             {nil, %MapsResult.Coordinates{latitude: 47.0, longitude: 8.0}}
            ]
   end
 
