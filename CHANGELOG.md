@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog and this project follows Semantic Versioning.
 
+## [0.4.3] - 23.12.2026
+
+### Security
+
+- The client now sends your session cookie only to `https://kagi.com`, even
+  on redirects. Before, with `redirect: true` in `:req_options`, the client
+  sent the cookie to another site when Kagi redirected you there, for example
+  on a bang search such as `!w elixir`. If you used `redirect: true`, sign
+  out of that Kagi session and replace the session token with a new one. The
+  other site may have your old token. The default `redirect: false` was
+  unaffected.
+
 ## [0.4.2] - 23.12.2026
 
 ### Fixed
