@@ -48,8 +48,10 @@ defmodule Kagi.HTTP do
   # Req runs the request steps again for each redirect it follows, and drops the
   # authorization header on another host but not the cookie header.
   @spec keep_cookie_on_kagi(Req.Request.t()) :: Req.Request.t()
-  defp keep_cookie_on_kagi(%Req.Request{url: %URI{scheme: "https", host: "kagi.com"}} = request),
-    do: request
+  defp keep_cookie_on_kagi(
+         %Req.Request{url: %URI{scheme: "https", host: "kagi.com", port: 443}} = request
+       ),
+       do: request
 
   defp keep_cookie_on_kagi(request), do: Req.Request.delete_header(request, "cookie")
 

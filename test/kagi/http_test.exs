@@ -135,17 +135,18 @@ defmodule Kagi.HTTPTest do
           {"https://elsewhere.example/", []},
           {"https://sub.kagi.com/", []},
           {"https://kagi.com.elsewhere.example/", []},
-          {"http://kagi.com/html/search/next", []}
+          {"http://kagi.com/html/search/next", []},
+          {"https://kagi.com:8443/", []}
         ] do
-      test_pid = self()
-
       adapter =
         fake(fn
-          %{url: %URI{scheme: "https", host: "kagi.com", path: "/html/search"}} = request ->
+          %{url: %URI{path: "/html/search"}} = request ->
             {request, Req.Response.new(status: 302, headers: %{"location" => [location]})}
 
           request ->
-            send(test_pid, {:followed, Req.Request.get_header(request, "cookie")})
+            assert Req.Request.get_header(request, "cookie") == expected,
+                   "redirect to #{location}"
+
             {request, Req.Response.new(status: 200, body: "ok")}
         end)
 
@@ -153,8 +154,6 @@ defmodule Kagi.HTTPTest do
 
       assert {:ok, %{status: 200}} =
                HTTP.get(client, @url, headers: [{"cookie", "kagi_session=token"}])
-
-      assert_received {:followed, ^expected}, "redirect to #{location}"
     end
   end
 
