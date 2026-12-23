@@ -112,10 +112,11 @@ defmodule Kagi.Summary do
     body
     |> :binary.split(<<0>>, [:global])
     |> Enum.reverse()
-    |> Enum.find(fn chunk -> chunk |> String.trim() |> Kernel.!==("") end)
+    |> Enum.map(&String.trim/1)
+    |> Enum.find(&(&1 != ""))
     |> case do
       nil -> {:error, Error.new(:parse_error, "No data chunks in response")}
-      chunk -> {:ok, String.trim(chunk)}
+      chunk -> {:ok, chunk}
     end
   end
 

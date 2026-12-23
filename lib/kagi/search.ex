@@ -74,7 +74,7 @@ defmodule Kagi.Search do
   @spec query_params(String.t() | [String.t()], keyword()) ::
           {:ok, keyword()} | {:error, Error.t()}
   defp query_params(query, options) do
-    with {:ok, options} <- validate_options(options),
+    with :ok <- validate_options(options),
          {:ok, query} <- build_query(query, options) do
       params = [
         {:plain, :r, options[:region]},
@@ -90,7 +90,7 @@ defmodule Kagi.Search do
     end
   end
 
-  @spec validate_options(keyword()) :: {:ok, keyword()} | {:error, Error.t()}
+  @spec validate_options(keyword()) :: :ok | {:error, Error.t()}
   defp validate_options(options) do
     with :ok <- validate_string(:site, options[:site]),
          :ok <- validate_string(:filetype, options[:filetype]),
@@ -98,9 +98,8 @@ defmodule Kagi.Search do
          :ok <- validate_verbatim(options[:verbatim]),
          :ok <- validate_time_range(options),
          {:ok, from} <- parse_date(:from, options[:from]),
-         {:ok, to} <- parse_date(:to, options[:to]),
-         :ok <- validate_date_order(from, to) do
-      {:ok, options}
+         {:ok, to} <- parse_date(:to, options[:to]) do
+      validate_date_order(from, to)
     end
   end
 
